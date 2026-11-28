@@ -17,15 +17,23 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+
+
+def validate_png(path):
+    """Refuse anything that is not a non-empty PNG file."""
+    if not path.is_file():
+        raise SystemExit(f"{path.name} is missing from the repository")
+    if path.stat().st_size == 0:
+        raise SystemExit(f"{path.name} is empty")
+    with open(path, "rb") as fh:
+        if fh.read(8) != PNG_MAGIC:
+            raise SystemExit(f"{path.name} is not a valid PNG file")
+
 
 def main():
     src = HERE / "entry.png"
-    if not src.is_file():
-        raise SystemExit("entry.png is missing from the repository")
-    # Validate the file really is a PNG before copying it anywhere.
-    with open(src, "rb") as fh:
-        if fh.read(8) != b"\x89PNG\r\n\x1a\n":
-            raise SystemExit("entry.png is not a valid PNG file")
+    validate_png(src)
     out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     out_dir.mkdir(parents=True, exist_ok=True)
     # Write atomically so a partial copy can never be mistaken for output.
